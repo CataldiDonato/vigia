@@ -1,0 +1,26 @@
+{
+  "n": 285338,
+  "years": [
+    2024,
+    2025
+  ],
+  "bbox": [
+    -58.545,
+    -34.71,
+    -58.33,
+    -34.52
+  ],
+  "perType": {
+    "robo": 118242,
+    "hurto": 112162,
+    "lesiones": 17740,
+    "amenazas": 16095,
+    "vialidad": 20943,
+    "homicidios": 156
+  },
+  "skipped": {
+    "sin_coordenadas": 6703
+  },
+  "source": "Mapa del Delito — Ministerio de Seguridad GCBA (data.buenosaires.gob.ar/dataset/delitos)",
+  "generated": "2026-11-25"
+}

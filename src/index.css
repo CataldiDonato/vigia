@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+body {
+  margin: 0;
+  background: #f8fafc;
+}
+.maplibregl-popup-content {
+  font: 13px/1.4 system-ui, sans-serif;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+@media print {
+  .maplibregl-ctrl, details > summary { display: none; }
+  aside { width: 100% !important; overflow: visible !important; height: auto !important; }
+}

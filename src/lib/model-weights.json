@@ -1,0 +1,151 @@
+{
+  "weights": {
+    "all": [
+      0,
+      0.0903,
+      0,
+      0.1891,
+      0.0554,
+      0,
+      0.8877,
+      0,
+      0.1206,
+      0.5834,
+      0.5673,
+      0,
+      2.2293,
+      3,
+      2.5584,
+      1.3214
+    ],
+    "madrugada": [
+      0,
+      0,
+      1.2567,
+      0.0237,
+      0,
+      0.3376,
+      0.6673,
+      0.0096,
+      0,
+      0.9679,
+      0.3127,
+      0,
+      2.2105,
+      3,
+      2.6021,
+      0.9862
+    ],
+    "manana": [
+      0,
+      0,
+      0,
+      0,
+      0.004,
+      0.2157,
+      0.817,
+      0,
+      0.2447,
+      0.8116,
+      0.5198,
+      0,
+      2.3807,
+      2.8682,
+      3,
+      1.5724
+    ],
+    "tarde": [
+      0.0987,
+      0.4178,
+      0,
+      0.2722,
+      0.0905,
+      0,
+      1.018,
+      0,
+      0.2674,
+      0.7788,
+      0.706,
+      0,
+      2.2315,
+      3,
+      2.3421,
+      1.3613
+    ],
+    "noche": [
+      0,
+      0.3892,
+      0,
+      0.1957,
+      0.0504,
+      0,
+      0.8816,
+      0.0564,
+      0.042,
+      0.1508,
+      0.5731,
+      0,
+      1.9947,
+      3,
+      2.2016,
+      1.1489
+    ]
+  },
+  "metrics": {
+    "all": {
+      "spearman": 0.321,
+      "captureTop20": 30.6,
+      "captureTop20Real": 52.9,
+      "areas": 5,
+      "samples": 19827
+    },
+    "madrugada": {
+      "spearman": 0.215,
+      "captureTop20": 27.5,
+      "captureTop20Real": 58.9,
+      "areas": 5,
+      "samples": 19827
+    },
+    "manana": {
+      "spearman": 0.319,
+      "captureTop20": 28.6,
+      "captureTop20Real": 51.8,
+      "areas": 5,
+      "samples": 19827
+    },
+    "tarde": {
+      "spearman": 0.342,
+      "captureTop20": 35.1,
+      "captureTop20Real": 55.1,
+      "areas": 5,
+      "samples": 19827
+    },
+    "noche": {
+      "spearman": 0.279,
+      "captureTop20": 29.5,
+      "captureTop20Real": 57.7,
+      "areas": 5,
+      "samples": 19827
+    }
+  },
+  "areas": [
+    "palermo",
+    "flores",
+    "belgrano",
+    "constitucion",
+    "mataderos",
+    "villa-urquiza",
+    "barracas",
+    "microcentro",
+    "saavedra",
+    "boedo"
+  ],
+  "testAreas": [
+    "caballito",
+    "villa-lugano",
+    "nunez",
+    "villa-crespo",
+    "liniers"
+  ],
+  "generated": "2026-11-25"
+}
