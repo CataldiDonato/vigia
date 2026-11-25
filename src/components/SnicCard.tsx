@@ -24,6 +24,12 @@ const ROWS: { key: SnicKey; label: string }[] = [
   { key: 'armas', label: 'Armas ilegales' },
 ]
 
+function rankText(p: number, what: string) {
+  if (p >= 99) return `Está entre los departamentos con más ${what} del país.`
+  if (p <= 1) return `Está entre los departamentos con menos ${what} del país.`
+  return `En ${what} supera al ${p} % de los departamentos del país.`
+}
+
 function level(p: number | undefined): { text: string; cls: string } {
   if (p === undefined) return { text: '—', cls: 'bg-slate-100 text-slate-600' }
   if (p >= 80) return { text: 'Muy alto', cls: 'bg-red-100 text-red-800' }
@@ -66,8 +72,7 @@ export function SnicCard({ snic, depId, provId, depName }: Props) {
       <p className="text-sm text-slate-700">
         <strong className="tabular-nums">{fmt.format(total)}</strong> delitos denunciados en {last} (
         <span className={change > 0 ? 'text-red-700' : 'text-green-700'}>{change > 0 ? '+' : ''}{fmt1.format(change)} %</span> vs {prev}).
-        Más alto que el {dep.pct.total ?? 0} % de los departamentos del país en delitos en general y que el {dep.pct.violentos ?? 0} % en
-        delitos violentos (robos, homicidios, lesiones y abusos).
+        {rankText(dep.pct.total ?? 0, 'delitos en general')} {rankText(dep.pct.violentos ?? 0, 'delitos violentos (robos, homicidios, lesiones y abusos)')}
       </p>
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full min-w-[320px] text-xs">

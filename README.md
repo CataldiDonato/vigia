@@ -52,3 +52,36 @@ npm run calibrate    # baja 15 barrios de CABA de OSM (con caché) y reajusta sr
 - SNIC, Dirección Nacional de Estadística Criminal — https://datos.gob.ar (snic-departamentos-anual)
 - OpenStreetMap (ODbL) vía Overpass API; mapa base OpenFreeMap
 - API Georef (localidades, direcciones, departamentos) — https://apis.datos.gob.ar/georef
+
+## ¿Funciona? (resultados medidos)
+
+Prueba con el pasado en 15 barrios de CABA: 15 cámaras por barrio elegidas con los hechos de **2024**,
+evaluadas con los hechos de **2025** (`npm run calibrate` regenera todo):
+
+| Cómo se eligen las cámaras | % de hechos 2025 en su campo visual |
+|---|---|
+| Con datos reales de delito | **25,7 %** (2,5× el azar) |
+| Con la estimación (sin datos), barrios no usados para calibrar | **18,7 %** (2,0× el azar) |
+| En esquinas al azar | 10,4 % |
+
+Donde OSM tiene pocos lugares cargados (ej. Villa Lugano) la estimación no supera al azar.
+
+## Publicar (Cloudflare Pages)
+
+1. `npm run build` → carpeta `dist/` (100 % estático, sin backend).
+2. Cloudflare Pages → "Upload assets" con `dist/`, o conectar el repo con build `npm run build` y salida `dist`.
+3. `public/_headers` ya define caché para `/data/*` y `/assets/*`.
+
+Servicios externos que usa el navegador (todos gratis y sin clave): OpenFreeMap (mapa), Overpass (OSM),
+API Georef. Si se usa en serio, conviene tener un Overpass propio o extractos pre-generados (ver abajo).
+
+## Próximos pasos posibles
+
+- **Overpass propio o extractos pre-generados** de las ciudades principales: hoy la primera carga de un
+  área depende de servidores públicos (de 2 s a 60 s; después queda en caché del navegador 30 días).
+- **Datos de otras provincias**: si Santa Fe, Córdoba o Mendoza publican hechos georreferenciados, se
+  agregan como CABA (`scripts/build-caba.ts` sirve de molde).
+- **Sentido de circulación** en los patrullajes (OSM `oneway`).
+- **Cámaras existentes**: cargar las que ya hay para que el algoritmo sólo sume las que faltan.
+- **Modelo de estimación no lineal** (árboles) — el lineal actual llega a 31 % de captura en el 20 %
+  de cuadras más riesgosas vs 53 % de techo con datos reales.
