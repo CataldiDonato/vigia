@@ -47,7 +47,7 @@ export async function searchPlaces(q: string, signal?: AbortSignal): Promise<Sug
   }
   tasks.push(
     get<{ localidades: { nombre: string; centroide: { lat: number; lon: number }; provincia: GeorefRef; departamento: GeorefRef; municipio: GeorefRef | null }[] }>(
-      'localidades', { nombre: text, max: '8', campos: 'nombre,centroide,provincia.nombre,departamento.nombre,municipio.nombre', aplanar: 'false' }, signal,
+      'localidades', { nombre: text, max: '8', campos: 'nombre,centroide,provincia.nombre,departamento.nombre,municipio.nombre' }, signal,
     )
       .then((r) => {
         for (const l of r.localidades) {

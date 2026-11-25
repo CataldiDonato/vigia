@@ -3,6 +3,7 @@ import { analyze } from '../lib/engine/analyze'
 import { fetchOverpass, overpassQuery, type OsmElement } from '../lib/poi'
 import { bboxAround, filterCaba, inCaba, parseCaba, type CabaData } from '../lib/caba-reader'
 import type { WorkerRequest, WorkerResponse } from '../lib/types'
+import { cacheGet, cachePut } from './osm-cache'
 
 declare const self: DedicatedWorkerGlobalScope
 
@@ -30,15 +31,24 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
   try {
     // OSM: redondeamos el centro para reutilizar la descarga si sólo cambian otros parámetros
     const key = `${params.center[0].toFixed(4)},${params.center[1].toFixed(4)},${params.radius}`
-    let els = osmCache.get(key)
+    let els = osmCache.get(key) ?? (await cacheGet(key)) ?? undefined
     if (!els) {
-      progress('Descargando calles y lugares de OpenStreetMap', 5)
+      progress('Descargando calles y lugares de OpenStreetMap (puede tardar hasta un minuto)', 5)
       const [w, s, e, n] = bboxAround(params.center, params.radius + 250)
-      els = await fetchOverpass(overpassQuery([s, w, n, e]), {
-        onAttempt: (_ep, round) => progress(round ? 'OpenStreetMap está saturado, reintentando…' : 'Descargando calles y lugares de OpenStreetMap', 8 + round * 10),
-      })
-      osmCache.set(key, els)
+      let attempts = 0
+      const t0 = Date.now()
+      const tick = setInterval(() => {
+        const secs = Math.round((Date.now() - t0) / 1000)
+        progress(`Descargando de OpenStreetMap · ${secs} s${attempts > 1 ? ` · ${attempts} servidores consultados` : ''}`, Math.min(28, 5 + secs / 4))
+      }, 1000)
+      try {
+        els = await fetchOverpass(overpassQuery([s, w, n, e]), { onAttempt: () => { attempts++ } })
+      } finally {
+        clearInterval(tick)
+      }
+      void cachePut(key, els)
     }
+    osmCache.set(key, els)
 
     let incidents: { lng: number; lat: number; w: number }[] | null = null
     let source: 'caba' | 'usuario' | 'estimado' = 'estimado'

@@ -6,7 +6,7 @@
  * grupos de delitos más relevantes para seguridad urbana, más el percentil del departamento en el país.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { SNIC_GROUPS, type SnicFile, type SnicGroupId, type SnicYear } from '../src/lib/snic-format.ts'
+import { SNIC_GROUPS, VIOLENT_GROUPS, type SnicFile, type SnicGroupId, type SnicYear } from '../src/lib/snic-format.ts'
 
 const RAW = new URL('../data/raw/snic_departamentos_anual.csv', import.meta.url)
 const OUT = new URL('../public/data/', import.meta.url)
@@ -70,7 +70,7 @@ const out: SnicFile = {
   generated: new Date().toISOString().slice(0, 10),
 }
 
-const keys = [...SNIC_GROUPS.map((g) => g.id), 'total'] as const
+const keys = [...SNIC_GROUPS.map((g) => g.id), 'total', 'violentos'] as const
 const emptyYear = (): SnicYear => Object.fromEntries(keys.map((k) => [k, 0])) as SnicYear
 
 for (const [id, acc] of deps) {
@@ -81,6 +81,7 @@ for (const [id, acc] of deps) {
     const y = acc.years.get(yr) ?? {}
     const row = emptyYear()
     for (const k of keys) row[k] = y[k] ?? 0
+    row.violentos = VIOLENT_GROUPS.reduce((a, g) => a + (y[g] ?? 0), 0)
     years[yr] = row
   }
   out.deps[id] = { name: acc.name, prov: acc.prov, provId: acc.provId, pop, years, pct: {} }

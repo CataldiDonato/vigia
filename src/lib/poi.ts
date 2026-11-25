@@ -100,34 +100,84 @@ export interface OsmElement {
   tags?: Tags
 }
 
+/**
+ * Pide los datos a varios servidores Overpass "escalonados" (hedged requests): arranca con uno y, si
+ * no respondió en STAGGER ms, suma el siguiente. Gana el primero que devuelve datos válidos y se
+ * cancelan los demás. Los servidores públicos son muy irregulares (de 2 s a más de 2 min), así que
+ * esto baja mucho la espera típica sin cargar a todos de entrada.
+ */
+const STAGGER = 6_000
+const PER_REQUEST_TIMEOUT = 110_000
+
 export async function fetchOverpass(
   query: string,
   opts: { onAttempt?: (endpoint: string, attempt: number) => void; fetchImpl?: typeof fetch } = {},
 ): Promise<OsmElement[]> {
   const f = opts.fetchImpl ?? fetch
-  let lastErr: unknown
+  const errors: string[] = []
   for (let round = 0; round < 2; round++) {
-    for (const ep of OVERPASS_ENDPOINTS) {
-      opts.onAttempt?.(ep, round)
+    try {
+      return await hedged(query, f, round, errors, opts.onAttempt)
+    } catch {
+      await new Promise((r) => setTimeout(r, 3000))
+    }
+  }
+  throw new Error(`No se pudo consultar OpenStreetMap: los servidores públicos están saturados. Probá de nuevo en unos minutos. (${errors.slice(-3).join(' · ')})`)
+}
+
+function hedged(
+  query: string,
+  f: typeof fetch,
+  round: number,
+  errors: string[],
+  onAttempt?: (endpoint: string, attempt: number) => void,
+): Promise<OsmElement[]> {
+  return new Promise<OsmElement[]>((resolve, reject) => {
+    const eps = OVERPASS_ENDPOINTS
+    const controllers: AbortController[] = []
+    const timers: (ReturnType<typeof setTimeout> | undefined)[] = []
+    const started = new Array<boolean>(eps.length).fill(false)
+    let failed = 0
+    let done = false
+
+    const finish = () => {
+      done = true
+      timers.forEach((t) => t && clearTimeout(t))
+      controllers.forEach((c) => c.abort())
+    }
+    const startNow = (k: number) => {
+      if (k >= eps.length || started[k] || done) return
+      started[k] = true
+      if (timers[k]) clearTimeout(timers[k])
+      void run(k)
+    }
+    const run = async (k: number) => {
+      const ep = eps[k]!
+      onAttempt?.(ep, round)
+      const ctrl = new AbortController()
+      controllers.push(ctrl)
+      const timer = setTimeout(() => ctrl.abort(), PER_REQUEST_TIMEOUT)
       try {
-        const ctrl = new AbortController()
-        const timer = setTimeout(() => ctrl.abort(), 90_000)
-        const res = await f(ep, {
-          method: 'POST',
-          body: new URLSearchParams({ data: query }),
-          signal: ctrl.signal,
-        })
-        clearTimeout(timer)
-        if (!res.ok) throw new Error(`${ep} respondió ${res.status}`)
+        const res = await f(ep, { method: 'POST', body: new URLSearchParams({ data: query }), signal: ctrl.signal })
+        if (!res.ok) throw new Error(`respondió ${res.status}`)
         const json = (await res.json()) as { elements?: OsmElement[]; remark?: string }
-        if (!json.elements) throw new Error(`${ep}: respuesta sin datos`)
-        if (json.remark && /runtime error|timed out/i.test(json.remark)) throw new Error(`${ep}: ${json.remark}`)
-        return json.elements
+        if (!json.elements) throw new Error('respuesta sin datos')
+        if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) throw new Error(json.remark)
+        if (done) return
+        finish()
+        resolve(json.elements)
       } catch (e) {
-        lastErr = e
+        if (done) return
+        errors.push(`${new URL(ep).host}: ${e instanceof Error ? e.message : String(e)}`)
+        failed++
+        if (failed === eps.length) { finish(); reject(new Error('todos fallaron')); return }
+        // falló rápido: adelantar el próximo servidor que todavía no arrancó
+        const next = started.findIndex((s) => !s)
+        if (next >= 0) startNow(next)
+      } finally {
+        clearTimeout(timer)
       }
     }
-    await new Promise((r) => setTimeout(r, 2000))
-  }
-  throw new Error(`No se pudo consultar OpenStreetMap (${String(lastErr)})`)
+    eps.forEach((_, k) => { timers[k] = setTimeout(() => startNow(k), k * STAGGER) })
+  })
 }

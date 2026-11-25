@@ -12,7 +12,9 @@ export const SNIC_GROUPS = [
 ] as const
 
 export type SnicGroupId = (typeof SNIC_GROUPS)[number]['id']
-export type SnicKey = SnicGroupId | 'total'
+/** 'violentos' = robos + homicidios dolosos + lesiones dolosas + abusos sexuales */
+export type SnicKey = SnicGroupId | 'total' | 'violentos'
+export const VIOLENT_GROUPS: SnicGroupId[] = ['robos', 'homicidios', 'lesiones', 'abusos']
 export type SnicYear = Record<SnicKey, number>
 
 export interface SnicDep {

@@ -9,25 +9,59 @@
 import { POI_CATEGORIES, STREET_CLASSES } from '../poi'
 import type { Network } from './network'
 
-export const N_FEATURES = POI_CATEGORIES.length + STREET_CLASSES.length
+/** Features de contexto (además de cada categoría de lugar y la clase de calle). */
+export const CONTEXT_FEATURES = [
+  { id: 'densidad', label: 'Densidad de lugares en 150 m' },
+  { id: 'cerca_avenida', label: 'Cercanía a una avenida' },
+  { id: 'esquina', label: 'Esquina concurrida (4+ calles)' },
+  { id: 'estacion_lejos', label: 'Estación/parada en 250 m' },
+] as const
+export const N_POI = POI_CATEGORIES.length
+export const N_CONTEXT = CONTEXT_FEATURES.length
+export const N_FEATURES = N_POI + N_CONTEXT + STREET_CLASSES.length
 export const POI_BANDWIDTH = 50
 export const KDE_BANDWIDTH = 40
 
-/** Matriz [muestra × feature]: cercanía (kernel) a cada categoría de lugar + clase de calle (one-hot). */
+const TRANSIT = POI_CATEGORIES.findIndex((c) => c.id === 'transporte')
+
+function addKernel(net: Network, F: Float32Array, x: number, y: number, h: number, col: number, w = 1) {
+  const h2 = 2 * h * h
+  const cut = h * 3
+  net.sampleIndex.query(x, y, cut, (s) => {
+    const d2 = (net.sampleX[s]! - x) ** 2 + (net.sampleY[s]! - y) ** 2
+    if (d2 > cut * cut) return
+    F[s * N_FEATURES + col] += w * Math.exp(-d2 / h2)
+  })
+}
+
+/**
+ * Matriz [muestra × feature]:
+ *  - cercanía (kernel 50 m) a cada categoría de lugar, en raíz cuadrada (rendimientos decrecientes:
+ *    el décimo comercio de la cuadra suma menos que el primero),
+ *  - contexto: densidad de lugares a 150 m, cercanía a avenidas, esquinas de 4+ calles, transporte a 250 m,
+ *  - clase de calle (one-hot).
+ */
 export function featureMatrix(net: Network): Float32Array {
   const n = net.sampleX.length
   const F = new Float32Array(n * N_FEATURES)
-  const h2 = 2 * POI_BANDWIDTH * POI_BANDWIDTH
-  const cut = POI_BANDWIDTH * 3
+  const C = N_POI
   for (const p of net.pois) {
-    net.sampleIndex.query(p.x, p.y, cut, (s) => {
-      const d2 = (net.sampleX[s]! - p.x) ** 2 + (net.sampleY[s]! - p.y) ** 2
-      if (d2 > cut * cut) return
-      F[s * N_FEATURES + p.cat] += Math.exp(-d2 / h2)
-    })
+    addKernel(net, F, p.x, p.y, POI_BANDWIDTH, p.cat)
+    addKernel(net, F, p.x, p.y, 150, C + 0)
+    if (p.cat === TRANSIT) addKernel(net, F, p.x, p.y, 250, C + 3)
   }
-  const off = POI_CATEGORIES.length
-  for (let s = 0; s < n; s++) F[s * N_FEATURES + off + net.edgeCls[net.sampleEdge[s]!]!] = 1
+  // avenidas: kernel desde cada muestra de avenida (clase 0)
+  for (let s = 0; s < n; s++) {
+    if (net.edgeCls[net.sampleEdge[s]!] === 0) addKernel(net, F, net.sampleX[s]!, net.sampleY[s]!, 60, C + 1, 0.25)
+  }
+  for (let v = 0; v < net.adj.length; v++) {
+    if (net.adj[v]!.length >= 4) addKernel(net, F, net.nodeX[v]!, net.nodeY[v]!, 30, C + 2)
+  }
+  for (let s = 0; s < n; s++) {
+    const row = s * N_FEATURES
+    for (let f = 0; f < N_POI + N_CONTEXT; f++) F[row + f] = Math.sqrt(F[row + f]!)
+    F[row + N_POI + N_CONTEXT + net.edgeCls[net.sampleEdge[s]!]!] = 1
+  }
   return F
 }
 

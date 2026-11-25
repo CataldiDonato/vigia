@@ -13,6 +13,7 @@ const fmt1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 
 const ROWS: { key: SnicKey; label: string }[] = [
   { key: 'total', label: 'Delitos (total)' },
+  { key: 'violentos', label: 'Delitos violentos' },
   { key: 'robos', label: 'Robos' },
   { key: 'hurtos', label: 'Hurtos' },
   { key: 'homicidios', label: 'Homicidios dolosos' },
@@ -49,6 +50,7 @@ export function SnicCard({ snic, depId, provId, depName }: Props) {
   const totalPrev = dep.years[prev]!.total
   const change = totalPrev ? ((total - totalPrev) / totalPrev) * 100 : 0
   const lv = level(dep.pct.total)
+  const lvv = level(dep.pct.violentos)
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -56,12 +58,16 @@ export function SnicCard({ snic, depId, provId, depName }: Props) {
           <div className="text-sm font-semibold text-slate-900">{dep.name}, {dep.prov}</div>
           <div className="text-xs text-slate-500">{fmt.format(dep.pop)} habitantes (estimado) · año {last}</div>
         </div>
-        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${lv.cls}`}>Nivel {lv.text.toLowerCase()}</span>
+        <div className="flex flex-col items-end gap-1">
+          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${lv.cls}`}>Delito en general: {lv.text.toLowerCase()}</span>
+          <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${lvv.cls}`}>Delito violento: {lvv.text.toLowerCase()}</span>
+        </div>
       </div>
       <p className="text-sm text-slate-700">
         <strong className="tabular-nums">{fmt.format(total)}</strong> delitos denunciados en {last} (
         <span className={change > 0 ? 'text-red-700' : 'text-green-700'}>{change > 0 ? '+' : ''}{fmt1.format(change)} %</span> vs {prev}).
-        Más alto que el {dep.pct.total ?? 0} % de los departamentos del país.
+        Más alto que el {dep.pct.total ?? 0} % de los departamentos del país en delitos en general y que el {dep.pct.violentos ?? 0} % en
+        delitos violentos (robos, homicidios, lesiones y abusos).
       </p>
       <div className="-mx-1 overflow-x-auto">
         <table className="w-full min-w-[320px] text-xs">
@@ -87,7 +93,7 @@ export function SnicCard({ snic, depId, provId, depName }: Props) {
                   <td className={`px-1 py-1 text-right tabular-nums font-semibold ${v > nv * 1.2 ? 'text-red-700' : 'text-slate-900'}`}>{fmt1.format(v)}</td>
                   <td className="px-1 py-1 text-right tabular-nums text-slate-600">{Number.isNaN(pv) ? '—' : fmt1.format(pv)}</td>
                   <td className="px-1 py-1 text-right tabular-nums text-slate-600">{fmt1.format(nv)}</td>
-                  <td className="px-1 py-1 text-right"><span className={`rounded px-1.5 py-0.5 ${l.cls}`}>{l.text}</span></td>
+                  <td className="px-1 py-1 text-right"><span className={`whitespace-nowrap rounded px-1.5 py-0.5 ${l.cls}`}>{l.text}</span></td>
                 </tr>
               )
             })}

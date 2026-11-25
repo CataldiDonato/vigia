@@ -349,7 +349,7 @@ function LayerSwitch({ layers, setLayers, hasIncidents }: { layers: LayerToggles
     ['pois', 'Lugares (OSM)'],
   ]
   return (
-    <details className="absolute bottom-8 left-3 rounded-lg bg-white/95 text-sm shadow-lg" open>
+    <details className="absolute bottom-8 left-3 rounded-lg bg-white/95 text-sm shadow-lg" open={typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches}>
       <summary className="cursor-pointer px-3 py-2 font-medium">Capas</summary>
       <div className="space-y-1 px-3 pb-3">
         {items.map(([k, l]) => (

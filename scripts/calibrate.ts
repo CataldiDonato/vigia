@@ -13,6 +13,7 @@ import { buildNetwork, toXY } from '../src/lib/engine/network.ts'
 import { featureMatrix, kdeRisk, N_FEATURES } from '../src/lib/engine/risk.ts'
 import { parseCaba, filterCaba, bboxAround } from '../src/lib/caba-reader.ts'
 import { POI_CATEGORIES, STREET_CLASSES } from '../src/lib/poi.ts'
+import { CONTEXT_FEATURES } from '../src/lib/engine/risk.ts'
 import { TIME_SLOTS, type TimeSlot } from '../src/lib/types.ts'
 import { osmArea } from './osm-cache.ts'
 
@@ -63,7 +64,7 @@ function nnls(train: AreaData[], slot: TimeSlot): number[] {
   const A = Array.from({ length: N_FEATURES }, () => new Float64Array(N_FEATURES))
   const b = new Float64Array(N_FEATURES)
   for (const d of train) {
-    const y = d.y[slot]
+    const y = d.y[slot].map(Math.log1p) // escala log: que unas pocas cuadras extremas no dominen el ajuste
     for (let s = 0; s < d.n; s++) {
       const row = d.F.subarray(s * N_FEATURES, (s + 1) * N_FEATURES)
       for (let i = 0; i < N_FEATURES; i++) {
@@ -129,7 +130,7 @@ const out: { weights: Record<string, number[]>; metrics: Record<string, unknown>
   weights: {}, metrics: {}, areas: AREAS.filter((a) => !a.test).map((a) => a.name), testAreas: AREAS.filter((a) => a.test).map((a) => a.name),
   generated: new Date().toISOString().slice(0, 10),
 }
-const names = [...POI_CATEGORIES.map((c) => c.id), ...STREET_CLASSES.map((c) => c.id)]
+const names = [...POI_CATEGORIES.map((c) => c.id), ...CONTEXT_FEATURES.map((c) => c.id), ...STREET_CLASSES.map((c) => c.id)]
 const train = data.filter((d) => !d.test)
 const test = data.filter((d) => d.test)
 

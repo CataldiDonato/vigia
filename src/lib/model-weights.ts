@@ -11,6 +11,8 @@ import calibrated from './model-weights.json'
 export const DEFAULT_WEIGHTS: number[] = [
   // banco, cajero, nocturno, gastronomia, comercio, super, farmacia, combustible, educacion, salud, transporte, plaza
   3, 2, 2.5, 1.2, 1, 2, 1.5, 1.5, 1, 1.5, 2, 0.5,
+  // densidad, cerca_avenida, esquina, estacion_lejos
+  0.5, 0.3, 0.3, 0.3,
   // avenida, colectora, barrial, peatonal
   0.6, 0.35, 0.15, 0.5,
 ]
@@ -25,7 +27,9 @@ export interface CalibrationFile {
 const cal = calibrated as CalibrationFile
 
 export function weightsFor(slot: TimeSlot): number[] {
-  return cal.weights[slot] ?? cal.weights.all ?? DEFAULT_WEIGHTS
+  const w = cal.weights[slot] ?? cal.weights.all
+  // si la calibración quedó vieja (otra cantidad de features) se usan los pesos iniciales
+  return w && w.length === DEFAULT_WEIGHTS.length ? w : DEFAULT_WEIGHTS
 }
 
 export const calibration: CalibrationFile = cal
