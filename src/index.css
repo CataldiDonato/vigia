@@ -15,6 +15,7 @@ body {
 }
 
 @media print {
-  .maplibregl-ctrl, details > summary { display: none; }
-  aside { width: 100% !important; overflow: visible !important; height: auto !important; }
+  @page { margin: 12mm; }
+  .maplibregl-ctrl { display: none; }
+  input[type="search"], input[type="range"] { display: none; }
 }

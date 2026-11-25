@@ -64,6 +64,8 @@ export function MapView({ center, radius, result, layers, focus, onPick }: Props
       pitch: 0,
       maxPitch: 75,
       attributionControl: { compact: true },
+      // necesario para que el mapa salga al imprimir
+      canvasContextAttributes: { preserveDrawingBuffer: true },
     })
     map.current = m
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')

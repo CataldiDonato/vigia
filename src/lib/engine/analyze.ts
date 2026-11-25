@@ -14,6 +14,7 @@ export interface IncidentInput {
   lng: number
   lat: number
   w: number
+  hour?: number
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
@@ -39,13 +40,18 @@ export function analyze(
   progress('Calculando el riesgo de cada cuadra', 55)
   let risk: Float64Array
   let counts: Float64Array | null = null
+  let hourly: number[] | undefined
   let used = 0
   if (incidents && incidents.length) {
     const local: LocalIncident[] = []
+    const hours = new Array<number>(24).fill(0)
+    let withHour = 0
     for (const i of incidents) {
       const [x, y] = toXY(net.proj, i.lng, i.lat)
       if (x * x + y * y <= (params.radius + 150) ** 2) local.push({ x, y, w: i.w })
+      if (i.hour !== undefined && i.hour >= 0 && i.hour < 24 && x * x + y * y <= params.radius ** 2) { hours[i.hour] += i.w; withHour += i.w }
     }
+    if (withHour >= 50) hourly = hours
     const k = kdeRisk(net, local)
     risk = k.risk; counts = k.counts; used = k.used
     if (used < 30) warnings.push(`Hay pocos hechos en el área (${Math.round(used)}); los resultados son poco robustos.`)
@@ -96,6 +102,7 @@ export function analyze(
       street: nodeLabel(net, n),
       gain: plan.gains[i] ?? 0,
       incidents: inc,
+      kind: (net.adj[n]!.length >= 4 || net.adjEdge[n]!.some((e) => net.edgeCls[e] === 0) ? 'domo' : 'fija') as 'domo' | 'fija',
     }
   })
 
@@ -127,6 +134,7 @@ export function analyze(
       coverageCurve: plan.curve.map((c) => +(c * 100).toFixed(2)),
       top10Share: topShare(risk),
       policeStations: net.police.length,
+      hourly,
     },
     cameras,
     patrols: patrols.map((p, i) => ({ ...p, id: i + 1, color: PATROL_COLORS[i % PATROL_COLORS.length]! })),
@@ -238,7 +246,7 @@ function incidentsGeo(incidents: IncidentInput[] | null, net: Network, radius: n
   for (const i of incidents) {
     const [x, y] = toXY(net.proj, i.lng, i.lat)
     if (x * x + y * y > lim) continue
-    feats.push({ type: 'Feature', properties: { w: i.w }, geometry: { type: 'Point', coordinates: [i.lng, i.lat] } })
+    feats.push({ type: 'Feature', properties: i.w === 1 ? {} : { w: i.w }, geometry: { type: 'Point', coordinates: [+i.lng.toFixed(5), +i.lat.toFixed(5)] } })
   }
   return fc(feats)
 }

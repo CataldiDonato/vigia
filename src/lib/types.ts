@@ -55,6 +55,8 @@ export interface CameraResult {
   street: string
   /** % del riesgo total del área que cubre esta cámara (marginal, en el orden elegido) */
   gain: number
+  /** tipo sugerido: domo PTZ en cruces grandes/avenidas, fija en el resto */
+  kind: 'domo' | 'fija'
   /** hechos reales dentro de su cobertura (sólo con datos reales) */
   incidents?: number
 }
@@ -94,6 +96,8 @@ export interface AnalysisResult {
     /** % del riesgo en el 10 % de cuadras más riesgosas (concentración) */
     top10Share: number
     policeStations: number
+    /** hechos por hora del día (0-23) dentro del área; sólo con datos reales que traen hora */
+    hourly?: number[]
   }
   cameras: CameraResult[]
   patrols: PatrolResult[]

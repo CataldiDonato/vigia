@@ -15,7 +15,7 @@ export function CoverageChart({ curve, selected }: Props) {
   const ticks = [0, maxY / 2, maxY]
   return (
     <figure>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Con ${selected} cámaras se cubre el ${curve[sel]?.toFixed(0)} % del riesgo; con ${curve.length} cámaras, el ${curve[curve.length - 1]!.toFixed(0)} %.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full print:max-w-sm" role="img" aria-label={`Con ${selected} cámaras se cubre el ${curve[sel]?.toFixed(0)} % del riesgo; con ${curve.length} cámaras, el ${curve[curve.length - 1]!.toFixed(0)} %.`}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={P.l} x2={W - P.r} y1={y(t)} y2={y(t)} stroke="#e2e8f0" />

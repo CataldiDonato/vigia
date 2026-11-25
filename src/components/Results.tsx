@@ -30,7 +30,7 @@ export function Results({ result, placeName, onFocus }: Props) {
       <div className="p-4">
         {tab === 'camaras' && (
           <div role="tabpanel" id="panel-camaras" aria-labelledby="tab-camaras">
-            <p className="mb-3 text-xs text-slate-500">En orden de prioridad: si el presupuesto alcanza para pocas, poné las primeras. Tocá una para verla en el mapa.</p>
+            <p className="mb-3 text-xs text-slate-500">En orden de prioridad: si el presupuesto alcanza para pocas, poné las primeras. Tocá una para verla en el mapa. En cruces grandes o sobre avenidas se sugiere un domo PTZ, que gira para cubrir todas las calles.</p>
             <ol className="divide-y divide-slate-100">
               {result.cameras.map((c) => (
                 <li key={c.id}>
@@ -39,7 +39,7 @@ export function Results({ result, placeName, onFocus }: Props) {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">{c.street}</span>
                       <span className="block text-xs text-slate-500">
-                        +{c.gain.toFixed(1)} % de cobertura{real && c.incidents !== undefined ? ` · ${c.incidents.toLocaleString('es-AR')} hechos en su campo visual` : ''}
+                        {c.kind === 'domo' ? 'Domo PTZ' : 'Cámara fija'} · +{c.gain.toFixed(1)} % de cobertura{real && c.incidents !== undefined ? ` · ${c.incidents.toLocaleString('es-AR')} hechos en su campo visual` : ''}
                       </span>
                     </span>
                   </button>

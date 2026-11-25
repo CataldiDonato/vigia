@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MapView, type LayerToggles } from './components/MapView'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { LayerToggles } from './components/MapView'
+
+// MapLibre pesa ~800 KB: se carga aparte para que el panel aparezca enseguida
+const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })))
 import { SearchBox } from './components/SearchBox'
 import { SnicCard } from './components/SnicCard'
 import { CoverageChart } from './components/CoverageChart'
+import { HourChart } from './components/HourChart'
 import { Results } from './components/Results'
 import { Methodology } from './components/Methodology'
 import { placeAt } from './lib/georef'
@@ -12,6 +16,14 @@ import { CRIME_TYPES, type CrimeTypeId } from './lib/caba-format'
 import { parseIncidentsCsv, type ImportResult } from './lib/files'
 import type { SnicFile } from './lib/snic-format'
 import { TIME_SLOTS, type AnalysisParams, type AnalysisResult, type DaySet, type LngLat, type Place, type TimeSlot, type WorkerResponse } from './lib/types'
+
+const EXAMPLES: { label: string; center: LngLat; real?: boolean }[] = [
+  { label: 'Once, CABA', center: [-58.4053, -34.6089], real: true },
+  { label: 'Palermo, CABA', center: [-58.4245, -34.5875], real: true },
+  { label: 'Rosario centro', center: [-60.6393, -32.9468] },
+  { label: 'Mar del Plata', center: [-57.5459, -38.0023] },
+  { label: 'Venado Tuerto', center: [-61.9687, -33.7455] },
+]
 
 const DEFAULT_TYPES: CrimeTypeId[] = ['robo', 'hurto', 'lesiones', 'amenazas', 'homicidios']
 
@@ -169,10 +181,12 @@ export default function App() {
         : null
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 lg:h-dvh lg:flex-row">
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900 lg:h-dvh lg:flex-row print:block print:h-auto">
       {/* Mapa: arriba en mobile, a la derecha en desktop */}
-      <div className="relative h-[55dvh] shrink-0 lg:order-2 lg:h-auto lg:flex-1">
-        <MapView center={center} radius={settings.radius} result={result} layers={layers} focus={focus} onPick={(c) => void goTo(c, undefined, 15)} />
+      <div className="relative h-[55dvh] shrink-0 lg:order-2 lg:h-auto lg:flex-1 print:h-[120mm] print:break-inside-avoid">
+        <Suspense fallback={<div className="absolute inset-0 animate-pulse bg-slate-200 motion-reduce:animate-none" aria-label="Cargando mapa" />}>
+          <MapView center={center} radius={settings.radius} result={result} layers={layers} focus={focus} onPick={(c) => void goTo(c, undefined, 15)} />
+        </Suspense>
         {progress && (
           <div className="pointer-events-none absolute inset-x-3 top-3 mx-auto max-w-md rounded-lg bg-white/95 p-3 shadow-lg" role="status" aria-live="polite">
             <div className="mb-1 flex justify-between text-sm"><span>{progress.step}…</span><span className="tabular-nums text-slate-500">{progress.pct} %</span></div>
@@ -189,7 +203,7 @@ export default function App() {
         <LayerSwitch layers={layers} setLayers={setLayers} hasIncidents={result?.source !== 'estimado' && !!result} />
       </div>
 
-      <aside className="w-full shrink-0 lg:order-1 lg:h-full lg:w-[420px] lg:overflow-y-auto lg:border-r lg:border-slate-200">
+      <aside className="w-full shrink-0 lg:order-1 lg:h-full lg:w-[420px] lg:overflow-y-auto lg:border-r lg:border-slate-200 print:w-full print:overflow-visible">
         <header className="border-b border-slate-200 bg-white px-4 py-3">
           <h1 className="text-lg font-bold tracking-tight">Vigía <span className="font-normal text-slate-500">· cámaras y patrullajes</span></h1>
           <p className="text-xs text-slate-500">Dónde poner cámaras y por dónde patrullar, con datos públicos de delito de la Argentina.</p>
@@ -198,6 +212,19 @@ export default function App() {
         <div className="space-y-4 p-4">
           <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
             <SearchBox onSelect={(s) => void goTo(s.center, s.label, s.kind === 'direccion' ? 15.5 : 14.6)} />
+            {!place && (
+              <div>
+                <p className="mb-2 text-xs text-slate-500">O probá con un ejemplo:</p>
+                <div className="flex flex-wrap gap-2">
+                  {EXAMPLES.map((e) => (
+                    <button key={e.label} type="button" onClick={() => void goTo(e.center, e.label)}
+                      className="min-h-9 rounded-full border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:border-blue-600 hover:text-blue-700">
+                      {e.label}{e.real && <span className="ml-1 text-xs text-green-700">· datos reales</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {place && (
               <p className="text-sm text-slate-600">
                 <span className="font-medium text-slate-900">{place.label}</span>
@@ -225,7 +252,7 @@ export default function App() {
           )}
 
           {place && (
-            <Section title="Parámetros">
+            <Section title="Parámetros" printHide>
               <div className="space-y-4">
                 <Range label="Cámaras a instalar" value={settings.cameras} min={1} max={60} step={1} onChange={(v) => set('cameras', v)} />
                 <Range label="Alcance útil de cada cámara" value={settings.cameraRange} min={40} max={250} step={10} unit="m"
@@ -267,7 +294,7 @@ export default function App() {
                 )}
                 <div className="rounded-lg border border-dashed border-slate-300 p-3">
                   <label className="block text-sm font-medium text-slate-700" htmlFor="csv">¿Tenés tus propios datos de delitos?</label>
-                  <p className="mb-2 text-xs text-slate-500">Subí un CSV con columnas <code>latitud</code> y <code>longitud</code> (opcional: <code>hora</code>, <code>cantidad</code>). Se procesa en tu navegador, no se sube a ningún servidor.</p>
+                  <p className="mb-2 text-xs text-slate-500">Subí un CSV con columnas <code>latitud</code> y <code>longitud</code> (opcional: <code>hora</code>, <code>cantidad</code>). Se procesa en tu navegador, no se sube a ningún servidor. <a className="text-blue-700 underline" href={`${import.meta.env.BASE_URL}ejemplo-hechos.csv`} download>Bajar un CSV de ejemplo</a>.</p>
                   <input id="csv" type="file" accept=".csv,text/csv" className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:text-white"
                     onChange={(e) => void onFile(e.target.files?.[0])} />
                   {importError && <p role="alert" className="mt-2 text-sm text-red-700">{importError}</p>}
@@ -294,6 +321,11 @@ export default function App() {
                 </p>
                 <CoverageChart curve={result.stats.coverageCurve} selected={result.cameras.length} />
               </Section>
+              {result.stats.hourly && (
+                <Section title="¿A qué hora pasan los hechos?">
+                  <HourChart hourly={result.stats.hourly} />
+                </Section>
+              )}
               <Results result={result} placeName={place?.label ?? 'area'} onFocus={(p) => setFocus({ position: p, zoom: 17.2, key: Date.now() })} />
             </>
           )}
@@ -305,9 +337,9 @@ export default function App() {
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children, printHide }: { title: string; children: React.ReactNode; printHide?: boolean }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
+    <section className={`rounded-xl border border-slate-200 bg-white p-4 print:break-inside-avoid ${printHide ? 'print:hidden' : ''}`}>
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">{title}</h2>
       {children}
     </section>
@@ -349,7 +381,7 @@ function LayerSwitch({ layers, setLayers, hasIncidents }: { layers: LayerToggles
     ['pois', 'Lugares (OSM)'],
   ]
   return (
-    <details className="absolute bottom-8 left-3 rounded-lg bg-white/95 text-sm shadow-lg" open={typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches}>
+    <details className="absolute bottom-8 left-3 rounded-lg bg-white/95 text-sm shadow-lg print:hidden" open={typeof matchMedia !== 'undefined' && matchMedia('(min-width: 1024px)').matches}>
       <summary className="cursor-pointer px-3 py-2 font-medium">Capas</summary>
       <div className="space-y-1 px-3 pb-3">
         {items.map(([k, l]) => (

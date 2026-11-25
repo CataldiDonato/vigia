@@ -50,10 +50,10 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     }
     osmCache.set(key, els)
 
-    let incidents: { lng: number; lat: number; w: number }[] | null = null
+    let incidents: { lng: number; lat: number; w: number; hour?: number }[] | null = null
     let source: 'caba' | 'usuario' | 'estimado' = 'estimado'
     if (params.userIncidents?.length) {
-      incidents = params.userIncidents.map((u) => ({ lng: u.lng, lat: u.lat, w: u.weight }))
+      incidents = params.userIncidents.map((u) => ({ lng: u.lng, lat: u.lat, w: u.weight, hour: u.hour }))
       source = 'usuario'
     } else if (params.useCaba && inCaba(...params.center)) {
       progress('Cargando el Mapa del Delito de CABA', 30)

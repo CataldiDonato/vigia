@@ -71,14 +71,14 @@ const csvCell = (v: unknown) => {
 }
 
 export function exportCamerasCsv(r: AnalysisResult, slug: string) {
-  const rows = [['prioridad', 'esquina', 'latitud', 'longitud', 'aporte_cobertura_pct', 'hechos_en_cobertura']]
-  for (const c of r.cameras) rows.push([String(c.id), c.street, String(c.position[1]), String(c.position[0]), c.gain.toFixed(2), c.incidents === undefined ? '' : String(c.incidents)])
+  const rows = [['prioridad', 'esquina', 'tipo_sugerido', 'latitud', 'longitud', 'aporte_cobertura_pct', 'hechos_en_cobertura']]
+  for (const c of r.cameras) rows.push([String(c.id), c.street, c.kind === 'domo' ? 'Domo PTZ' : 'Fija', String(c.position[1]), String(c.position[0]), c.gain.toFixed(2), c.incidents === undefined ? '' : String(c.incidents)])
   download(`camaras-${slug}.csv`, '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8')
 }
 
 export function exportGeoJson(r: AnalysisResult, slug: string) {
   const features = [
-    ...r.cameras.map((c) => ({ type: 'Feature', properties: { tipo: 'camara', prioridad: c.id, esquina: c.street, aporte_pct: +c.gain.toFixed(2), hechos: c.incidents ?? null }, geometry: { type: 'Point', coordinates: c.position } })),
+    ...r.cameras.map((c) => ({ type: 'Feature', properties: { tipo: 'camara', prioridad: c.id, esquina: c.street, tipo_camara: c.kind, aporte_pct: +c.gain.toFixed(2), hechos: c.incidents ?? null }, geometry: { type: 'Point', coordinates: c.position } })),
     ...r.patrols.map((p) => ({ type: 'Feature', properties: { tipo: 'patrullaje', movil: p.id, km: +p.lengthKm.toFixed(2), minutos: p.minutes, base: p.base.label, color: p.color }, geometry: { type: 'LineString', coordinates: p.path } })),
     ...r.hotspots.map((h) => ({ type: 'Feature', properties: { tipo: 'foco', ranking: h.rank, lugar: h.street, hechos_100m: h.incidents ?? null }, geometry: { type: 'Point', coordinates: h.position } })),
   ]

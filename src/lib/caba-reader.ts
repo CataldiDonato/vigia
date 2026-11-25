@@ -37,14 +37,14 @@ export interface CabaFilter {
   days: DaySet
 }
 
-export function filterCaba(d: CabaData, f: CabaFilter): { lng: number; lat: number; w: number }[] {
+export function filterCaba(d: CabaData, f: CabaFilter): { lng: number; lat: number; w: number; hour?: number }[] {
   const [W, S, E, N] = CABA_BBOX
   const kx = (E - W) / 65535, ky = (N - S) / 65535
   const x0 = Math.floor((f.bbox[0] - W) / kx), x1 = Math.ceil((f.bbox[2] - W) / kx)
   const y0 = Math.floor((f.bbox[1] - S) / ky), y1 = Math.ceil((f.bbox[3] - S) / ky)
   const typeMask = new Set(f.types.map((t) => CRIME_TYPES.findIndex((c) => c.id === t)))
   const [h0, h1] = TIME_SLOTS.find((t) => t.id === f.timeSlot)!.hours
-  const out: { lng: number; lat: number; w: number }[] = []
+  const out: { lng: number; lat: number; w: number; hour?: number }[] = []
   for (let i = 0; i < d.n; i++) {
     const x = d.x[i]!, y = d.y[i]!
     if (x < x0 || x > x1 || y < y0 || y > y1) continue
@@ -58,7 +58,8 @@ export function filterCaba(d: CabaData, f: CabaFilter): { lng: number; lat: numb
       const finde = dd >= 5
       if ((f.days === 'finde') !== finde || dd === 255) continue
     }
-    out.push({ lng: W + x * kx, lat: S + y * ky, w: 1 })
+    const h = d.hora[i]!
+    out.push({ lng: W + x * kx, lat: S + y * ky, w: 1, hour: h === 255 ? undefined : h })
   }
   return out
 }
