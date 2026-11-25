@@ -15,6 +15,8 @@ export interface IncidentInput {
   lat: number
   w: number
   hour?: number
+  /** true = hecho del último año (para la prueba con el pasado) */
+  recent?: boolean
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
@@ -68,6 +70,13 @@ export function analyze(
   const total = risk.reduce((a, b) => a + b, 0) || 1
   let covRisk = 0
   for (let s = 0; s < nS; s++) if (plan.covered[s]) covRisk += risk[s]!
+
+  let backtest: AnalysisResult['stats']['backtest']
+  if (source === 'caba' && incidents) {
+    progress('Probando las cámaras contra el año siguiente', 78)
+    backtest = runBacktest(net, incidents, params, plan.views)
+    lap('backtest')
+  }
 
   progress('Armando recorridos de patrullaje', 82)
   const sm = smooth(net, risk, 100)
@@ -135,6 +144,7 @@ export function analyze(
       top10Share: topShare(risk),
       policeStations: net.police.length,
       hourly,
+      backtest,
     },
     cameras,
     patrols: patrols.map((p, i) => ({ ...p, id: i + 1, color: PATROL_COLORS[i % PATROL_COLORS.length]! })),
@@ -143,6 +153,45 @@ export function analyze(
     warnings,
     timings,
   }
+}
+
+/**
+ * Elige cámaras con los hechos del año anterior y mide qué fracción de los hechos del último año
+ * quedan en su campo visual. Línea de base: misma cantidad de cámaras en esquinas al azar (promedio
+ * de 30 sorteos con semilla fija, para que el número no cambie entre corridas).
+ */
+function runBacktest(net: Network, incidents: IncidentInput[], params: AnalysisParams, views: Map<number, number[]>) {
+  const toLocal = (rec: boolean) => {
+    const out: LocalIncident[] = []
+    for (const i of incidents) {
+      if (!!i.recent !== rec) continue
+      const [x, y] = toXY(net.proj, i.lng, i.lat)
+      if (x * x + y * y <= (params.radius + 150) ** 2) out.push({ x, y, w: i.w })
+    }
+    return out
+  }
+  const train = kdeRisk(net, toLocal(false))
+  const test = kdeRisk(net, toLocal(true))
+  const totalTest = test.counts.reduce((a, b) => a + b, 0)
+  if (train.used < 30 || totalTest < 30) return undefined
+  const plan = placeCameras(net, train.risk, params.cameras, params.cameraRange, params.cameras)
+  const cover = (nodes: number[]) => {
+    const seen = new Uint8Array(test.counts.length)
+    let c = 0
+    for (const n of nodes) for (const s of views.get(n) ?? []) if (!seen[s]) { seen[s] = 1; c += test.counts[s]! }
+    return c / totalTest
+  }
+  const cands = [...views.keys()]
+  let seed = 12345
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
+  let acc = 0
+  const draws = 30
+  for (let d = 0; d < draws; d++) {
+    const pick = new Set<number>()
+    while (pick.size < Math.min(params.cameras, cands.length)) pick.add(cands[Math.floor(rnd() * cands.length)]!)
+    acc += cover([...pick])
+  }
+  return { trainYear: 2024, testYear: 2025, coverage: cover(plan.nodes) * 100, randomCoverage: (acc / draws) * 100, testIncidents: Math.round(totalTest) }
 }
 
 type Feature = { type: 'Feature'; properties: Record<string, unknown>; geometry: { type: string; coordinates: unknown } }

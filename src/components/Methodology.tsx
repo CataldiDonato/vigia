@@ -1,4 +1,5 @@
 import { calibration } from '../lib/model-weights'
+import backtest from '../lib/backtest.json'
 
 export function Methodology() {
   const m = calibration.metrics?.all
@@ -27,6 +28,18 @@ export function Methodology() {
           ) : (
             <p>Pesos iniciales tomados de la literatura (todavía sin calibrar).</p>
           )}
+        </div>
+        <div>
+          <h3 className="font-semibold text-slate-900">¿Funciona? Prueba con el pasado</h3>
+          <p>
+            En {backtest.areas} barrios de CABA elegimos {backtest.cameras} cámaras por barrio usando sólo los hechos de 2024 y medimos qué parte de los hechos de 2025 quedó en su campo visual:
+          </p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Con datos reales de delito: <strong>{backtest.datos} %</strong> de los hechos ({(backtest.datos / backtest.azar).toFixed(1)} veces más que al azar).</li>
+            <li>Con la estimación (sin datos de delito), en barrios que no se usaron para calibrar: <strong>{backtest.validacion.estimacion} %</strong> ({(backtest.validacion.estimacion / backtest.validacion.azar).toFixed(1)} veces más que al azar).</li>
+            <li>Misma cantidad de cámaras en esquinas al azar: {backtest.azar} %.</li>
+          </ul>
+          <p className="text-xs text-slate-500">En zonas donde OpenStreetMap tiene pocos lugares cargados, como Villa Lugano, la estimación no supera al azar: ahí conviene cargar datos propios.</p>
         </div>
         <div>
           <h3 className="font-semibold text-slate-900">Cámaras</h3>

@@ -98,6 +98,11 @@ export interface AnalysisResult {
     policeStations: number
     /** hechos por hora del día (0-23) dentro del área; sólo con datos reales que traen hora */
     hourly?: number[]
+    /**
+     * Prueba con el pasado (sólo CABA): cámaras elegidas con los hechos del año anterior y evaluadas
+     * contra los hechos del último año, comparado con la misma cantidad de cámaras en esquinas al azar.
+     */
+    backtest?: { trainYear: number; testYear: number; coverage: number; randomCoverage: number; testIncidents: number }
   }
   cameras: CameraResult[]
   patrols: PatrolResult[]

@@ -50,7 +50,7 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     }
     osmCache.set(key, els)
 
-    let incidents: { lng: number; lat: number; w: number; hour?: number }[] | null = null
+    let incidents: { lng: number; lat: number; w: number; hour?: number; recent?: boolean }[] | null = null
     let source: 'caba' | 'usuario' | 'estimado' = 'estimado'
     if (params.userIncidents?.length) {
       incidents = params.userIncidents.map((u) => ({ lng: u.lng, lat: u.lat, w: u.weight, hour: u.hour }))

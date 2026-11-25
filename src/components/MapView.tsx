@@ -155,7 +155,15 @@ export function MapView({ center, radius, result, layers, focus, onPick }: Props
       m.on('click', (e) => {
         const hits = m.queryRenderedFeatures(e.point, { layers: ['cameras', 'hotspots', 'patrol-stops'] })
         if (hits.length) return
-        onPickRef.current([+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)])
+        const ll: LngLat = [+e.lngLat.lng.toFixed(6), +e.lngLat.lat.toFixed(6)]
+        // no relanzar el análisis por un clic accidental: se confirma con un botón
+        const btn = document.createElement('button')
+        btn.type = 'button'
+        btn.textContent = 'Analizar esta zona'
+        btn.className = 'min-h-10 rounded-md bg-blue-700 px-3 text-sm font-medium text-white'
+        const popup = new maplibregl.Popup({ offset: 8, closeButton: true }).setLngLat(e.lngLat).setDOMContent(btn).addTo(m)
+        btn.addEventListener('click', () => { popup.remove(); onPickRef.current(ll) })
+        btn.focus()
       })
       for (const id of ['cameras', 'hotspots', 'patrol-stops']) {
         m.on('mouseenter', id, () => { m.getCanvas().style.cursor = 'pointer' })

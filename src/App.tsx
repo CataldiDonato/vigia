@@ -320,6 +320,14 @@ export default function App() {
                   {result.source === 'estimado' ? ' riesgo estimado' : ' delito registrado'} del área. El 10 % de las cuadras más complicadas concentra el {result.stats.top10Share.toFixed(0)} %.
                 </p>
                 <CoverageChart curve={result.stats.coverageCurve} selected={result.cameras.length} />
+                {result.stats.backtest && (
+                  <div className="mt-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-950">
+                    <strong>Prueba con el pasado.</strong> Elegimos {result.cameras.length} cámaras usando sólo los hechos de {result.stats.backtest.trainYear} y
+                    las evaluamos contra lo que pasó en {result.stats.backtest.testYear}. Habrían cubierto el <strong className="tabular-nums">{result.stats.backtest.coverage.toFixed(1)} %</strong> de
+                    los {result.stats.backtest.testIncidents.toLocaleString('es-AR')} hechos del área, contra el {result.stats.backtest.randomCoverage.toFixed(1)} % de la misma cantidad de cámaras puestas en esquinas al azar
+                    ({(result.stats.backtest.coverage / Math.max(0.1, result.stats.backtest.randomCoverage)).toFixed(1)} veces más).
+                  </div>
+                )}
               </Section>
               {result.stats.hourly && (
                 <Section title="¿A qué hora pasan los hechos?">

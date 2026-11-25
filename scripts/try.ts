@@ -24,7 +24,7 @@ for (const [name, center, real] of [
   const inc = real ? filterCaba(caba, { bbox: bboxAround(params.center, params.radius + 200), types: params.crimeTypes, timeSlot: 'all', days: 'all' }) : null
   const r = analyze(els, params, inc, real ? 'caba' : 'estimado')
   console.log(`\n== ${name}: osm ${els.length} elementos (${t1 - t0} ms), análisis ${Date.now() - t1} ms`, r.timings)
-  console.log(r.stats)
+  console.log({ ...r.stats, coverageCurve: undefined })
   console.log('cámaras:', r.cameras.slice(0, 6).map((c) => `${c.id}. ${c.street} +${c.gain.toFixed(1)}%${c.incidents !== undefined ? ` (${c.incidents} hechos)` : ''}`))
   console.log('focos:', r.hotspots.slice(0, 5).map((h) => `${h.rank}. ${h.street} ${h.incidents ?? ''}`))
   console.log('patrullas:', r.patrols.map((p) => `${p.id}: ${p.lengthKm.toFixed(1)} km, ${p.minutes} min, ${p.stops.length} focos, base ${p.base.label}`))
